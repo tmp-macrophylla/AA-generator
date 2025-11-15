@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Outline ASCII Art Generator</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f5f5f5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 16px 20px 24px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+    }
+
+    p.description {
+      margin-top: 0;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 0.95rem;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .row > div {
+      flex: 1 1 160px;
+    }
+
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .controls label {
+      margin-top: 0;
+      margin-bottom: 0;
+      font-weight: 500;
+    }
+
+    .controls select {
+      width: auto;
+      min-width: 100px;
+    }
+
+    button {
+      border-radius: 999px;
+      border: none;
+      padding: 8px 16px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .output-wrapper {
+      margin-top: 16px;
+    }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .output-header span {
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    pre {
+      background: #0b1020;
+      color: #e5e7eb;
+      padding: 12px;
+      border-radius: 10px;
+      overflow: auto;
+      max-height: 480px;
+      font-family: "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 10px;
+      line-height: 1.2;
+      margin: 0;
+      white-space: pre;
+    }
+
+    .footer {
+      margin-top: 18px;
+      font-size: 0.75rem;
+      color: #777;
+    }
+
+    @media (max-width: 600px) {
+      .controls {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Outline ASCII Art Generator</h1>
+    <p class="description">
+      使いたい文字を1文字だけ入力すると、その文字だけを使って<br />
+      「巨大な白抜き文字（アウトライン）」のアスキーアートを生成します。
+    </p>
+
+    <label for="charInput">使いたい文字（1文字だけ）</label>
+    <input id="charInput" type="text" maxlength="2" placeholder="例：！ / あ / 9 など" />
+
+    <div class="row">
+      <div>
+        <label for="fontSize">基準フォントサイズ</label>
+        <select id="fontSize">
+          <option value="256">特大（256px）</option>
+          <option value="192" selected>大きめ（192px）</option>
+          <option value="128">やや小さめ（128px）</option>
+        </select>
+      </div>
+      <div>
+        <label for="resolution">粗さ（ステップ）</label>
+        <select id="resolution">
+          <option value="4">細かい（4px）</option>
+          <option value="6" selected>普通（6px）</option>
+          <option value="8">粗め（8px）</option>
+          <option value="10">かなり粗め（10px）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="generateBtn">アスキーアート生成</button>
+      <button id="copyBtn" class="secondary" disabled>コピー</button>
+      <span style="font-size: 0.8rem; color:#666;">
+        ※ Enter でも生成できます
+      </span>
+    </div>
+
+    <div class="output-wrapper">
+      <div class="output-header">
+        <span>出力</span>
+        <span id="info" style="font-size: 0.8rem; color: #999;"></span>
+      </div>
+      <pre id="output">(ここに白抜きアスキーアートが表示されます)</pre>
+    </div>
+
+    <div class="footer">
+      ・処理はすべてブラウザ内で完結します。<br />
+      ・描画結果が潰れる場合は「フォントサイズ」や「粗さ」を変えてみてください。
+    </div>
+  </div>
+
+  <script>
+    const charInput = document.getElementById("charInput");
+    const fontSizeSelect = document.getElementById("fontSize");
+    const resolutionSelect = document.getElementById("resolution");
+    const generateBtn = document.getElementById("generateBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const outputPre = document.getElementById("output");
+    const infoSpan = document.getElementById("info");
+
+    function generateOutlineAscii() {
+      let ch = charInput.value;
+
+      if (!ch) {
+        outputPre.textContent = "(使いたい文字が入力されていません)";
+        infoSpan.textContent = "";
+        copyBtn.disabled = true;
+        return;
+      }
+
+      // 2文字以上入力された場合は先頭1文字のみ使用
+      if (ch.length > 1) {
+        ch = ch[0];
+      }
+
+      const fontSize = parseInt(fontSizeSelect.value, 10) || 192;
+      const step = parseInt(resolutionSelect.value, 10) || 6;
+
+      // Canvas準備
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      const padding = Math.round(fontSize * 0.5);
+
+      ctx.font = `${fontSize}px "Noto Sans JP", system-ui, sans-serif`;
+      const metrics = ctx.measureText(ch);
+      const textWidth = Math.ceil(metrics.width);
+      const textHeight = Math.ceil(fontSize);
+
+      canvas.width = textWidth + padding * 2;
+      canvas.height = textHeight + padding * 2;
+
+      // 背景白
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 文字黒で描画
+      ctx.fillStyle = "#000000";
+      ctx.font = `${fontSize}px "Noto Sans JP", system-ui, sans-serif`;
+      ctx.textBaseline = "top";
+      ctx.fillText(ch, padding, padding);
+
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+
+      // (x, y) の「背景かどうか」を判定するヘルパー
+      function isBackground(px, py) {
+        if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) {
+          return true;
+        }
+        const idx = (py * canvas.width + px) * 4;
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        const a = data[idx + 3];
+        const brightness = (r + g + b) / 3;
+        return !(a > 60 && brightness < 230); // 黒っぽい & 不透明 以外は背景扱い
+      }
+
+      let ascii = "";
+      let usedRows = 0;
+
+      for (let y = 0; y < canvas.height; y += step) {
+        let rowStr = "";
+        let hasPixel = false;
+
+        for (let x = 0; x < canvas.width; x += step) {
+          const idx = (Math.floor(y) * canvas.width + Math.floor(x)) * 4;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const b = data[idx + 2];
+          const a = data[idx + 3];
+          const brightness = (r + g + b) / 3;
+
+          const isInk = a > 60 && brightness < 230; // 文字の黒部分かどうか
+
+          if (isInk) {
+            // 近傍をチェックして「輪郭」なら文字を描く
+            const neighbors = [
+              [x - step, y],
+              [x + step, y],
+              [x, y - step],
+              [x, y + step]
+            ];
+            let isOutline = false;
+            for (const [nx, ny] of neighbors) {
+              if (isBackground(Math.floor(nx), Math.floor(ny))) {
+                isOutline = true;
+                break;
+              }
+            }
+
+            if (isOutline) {
+              rowStr += ch;
+              hasPixel = true;
+            } else {
+              rowStr += " ";
+            }
+          } else {
+            rowStr += " ";
+          }
+        }
+
+        if (hasPixel) {
+          rowStr = rowStr.replace(/\s+$/, "");
+          ascii += rowStr + "\n";
+          usedRows++;
+        }
+      }
+
+      if (!ascii.trim()) {
+        outputPre.textContent = "(白抜きの輪郭を描画できませんでした。フォントサイズか粗さを変えてみてください)";
+        infoSpan.textContent = "";
+        copyBtn.disabled = true;
+      } else {
+        outputPre.textContent = ascii;
+        infoSpan.textContent = `${usedRows} 行の白抜きアスキーアート`;
+        copyBtn.disabled = false;
+      }
+    }
+
+    function copyOutput() {
+      const text = outputPre.textContent;
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = "コピーしました";
+        copyBtn.disabled = true;
+        setTimeout(() => {
+          copyBtn.textContent = "コピー";
+          copyBtn.disabled = false;
+        }, 1000);
+      }).catch(() => {
+        alert("コピーに失敗しました");
+      });
+    }
+
+    generateBtn.addEventListener("click", generateOutlineAscii);
+    copyBtn.addEventListener("click", copyOutput);
+
+    // Enter で生成
+    charInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        generateOutlineAscii();
+      }
+    });
+  </script>
+</body>
+</html>
